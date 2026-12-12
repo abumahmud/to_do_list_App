@@ -17,15 +17,16 @@ function App() {
   const [task, setTask] = useState("All lists"); //on navbar
   const [show, setShow] = useState(false);
   const [showform, setShowform] = useState(false);
-  const [finished, setFinished] = useState(false);
   const [taskdetails, setTaskdetails] = useState({
     value: "",
     notification: "",
     task: "",
   });
 
-  const allTasks = Object.values(tasklist).flatMap((tasks) => tasks);
-  console.log(finished);
+  const allTasks = Object.values(tasklist).map((tasks) =>
+    tasks.map((item) => <p>{item.name}</p>),
+  );
+  //console.log(allTasks);
 
   function handleClick() {
     setShow(!show);
@@ -51,15 +52,32 @@ function App() {
     const newTasklist = { ...tasklist };
     Object.keys(newTasklist).map(
       (item) =>
-        item == task && newTasklist[item].push(<p>{taskdetails.value}</p>), //update in state
+        //item == task && newTasklist[item].push(<p>{taskdetails.value}</p>), //update in state
+        item == task &&
+        newTasklist[item].push({ name: taskdetails.value, finished: false }),
       setTasklist(newTasklist),
       setTaskdetails(taskdetails),
       setShowform(!showform),
     );
   }
-  function handleFinished(e) {
-    setFinished(e.target.checked);
+
+  function handleDeleteTask() {
+    const newTasklist = { ...tasklist };
+    Object.values(newTasklist).map((tasks) =>
+      tasks.filter((item) => item.finished == false),
+    );
+    setTasklist(newTasklist);
   }
+
+  function handleTasklist(i) {
+    const bb = { ...tasklist[task][i], finished: !tasklist[task][i].finished };
+    const cc = tasklist[task]
+      .map((t, index) => (index == i ? (t = bb) : t))
+      .filter((t) => t.finished == false);
+    setTasklist({ ...tasklist, [task]: cc });
+  }
+  console.log(tasklist["All lists"]);
+  //console.log(tasklist.Personal);
 
   function handleTask(i) {
     const newTask = Object.keys(tasklist)[i];
@@ -87,8 +105,8 @@ function App() {
         taskdetails={taskdetails}
         allTasks={allTasks}
         handleTaskchange={handleTaskchange}
-        finished={finished}
-        handleFinished={handleFinished}
+        handleTasklist={handleTasklist}
+        handleDeleteTask={handleDeleteTask}
       />
       {show && <Sidebar handleTask={handleTask} tasklist={tasklist} />}
     </>
@@ -111,7 +129,7 @@ function Navbar({ handleClick, task }) {
   );
 }
 
-function Sidebar({ handleTask, tasklist, displayAllLists }) {
+function Sidebar({ handleTask, tasklist }) {
   return (
     <section id="side-bar">
       <div id="heading">
@@ -156,8 +174,8 @@ function Taskform({
   handleformsubmit,
   allTasks,
   handleTaskchange,
-  finished,
-  handleFinished,
+  handleTasklist,
+  handleDeleteTask,
 }) {
   //const [value, setValue] = useState("");
   return (
@@ -207,30 +225,49 @@ function Taskform({
           tasklist={tasklist}
           task={task}
           allTasks={allTasks}
-          finished={finished}
-          handleFinished={handleFinished}
+          handleTasklist={handleTasklist}
+          handleDeleteTask={handleDeleteTask}
         />
       )}
     </>
   );
 }
 //display the tasks on the UI
-function Tasks({ tasklist, task, allTasks, finished, handleFinished }) {
+function Tasks({ tasklist, task, allTasks, handleTasklist, handleDeleteTask }) {
   return (
     <div id="taskitem">
       {Object.keys(tasklist).map((item, index) => {
-        if (item == task && index == 0) return allTasks;
-        else if (item == task) {
-          return tasklist[item].map((t, i) => (
-            <label>
-              <input
-                type="checkbox"
-                checked={finished}
-                onChange={handleFinished}
-              />
-              {t}
-            </label>
-          ));
+        if (item == task) {
+          if (index == 0) {
+            return Object.values(tasklist).map((tasks) =>
+              tasks.map((t, i) => (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={t.finished}
+                    onChange={() => {
+                      handleTasklist(i);
+                    }}
+                  />
+                  {t.name}
+                </label>
+              )),
+            );
+          } else {
+            return tasklist[item].map((t, i) => (
+              <label>
+                <input
+                  type="checkbox"
+                  checked={t.finished}
+                  onChange={() => {
+                    handleTasklist(i);
+                    //handleDeleteTask();
+                  }}
+                />
+                {t.name}
+              </label>
+            ));
+          }
         }
       })}
     </div>
