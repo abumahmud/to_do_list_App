@@ -24,10 +24,21 @@ function App() {
   });
 
   const allTasks = Object.values(tasklist).map((tasks) =>
-    tasks.map((item) => <p>{item.name}</p>),
+    tasks.map((item) => (
+      <label>
+        <input
+          type="checkbox"
+          checked={item.finished}
+          onChange={() => {
+            handleTasklist(i);
+          }}
+        />
+        {item.name}
+      </label>
+    )),
   );
-  //console.log(allTasks);
 
+  //show sidebar
   function handleClick() {
     setShow(!show);
   }
@@ -51,10 +62,19 @@ function App() {
   function handleformsubmit() {
     const newTasklist = { ...tasklist };
     Object.keys(newTasklist).map(
-      (item) =>
-        //item == task && newTasklist[item].push(<p>{taskdetails.value}</p>), //update in state
+      (item) => {
         item == task &&
-        newTasklist[item].push({ name: taskdetails.value, finished: false }),
+          (newTasklist[item].push({
+            name: taskdetails.value,
+            finished: false,
+            id: `${task}${newTasklist[item].length}`,
+          }),
+          newTasklist["All lists"].push({
+            name: taskdetails.value,
+            finished: false,
+            id: `${task}${newTasklist[item].length - 1}`,
+          }));
+      },
       setTasklist(newTasklist),
       setTaskdetails(taskdetails),
       setShowform(!showform),
@@ -70,14 +90,45 @@ function App() {
   }
 
   function handleTasklist(i) {
-    const bb = { ...tasklist[task][i], finished: !tasklist[task][i].finished };
-    const cc = tasklist[task]
-      .map((t, index) => (index == i ? (t = bb) : t))
-      .filter((t) => t.finished == false);
-    setTasklist({ ...tasklist, [task]: cc });
+    //const newTasklist = { ...tasklist };
+    //goal:once entry is deleted in "All lists", it should be deleted in category
+    if (task == "All lists") {
+      const aa = {
+        ...tasklist[task][i],
+        finished: !tasklist[task][i].finished,
+      };
+      const ee = Object.keys(tasklist).map((item) =>
+        tasklist[item].filter((t) => t.id !== aa.id),
+      );
+
+      const ff = Object.keys(tasklist).map((items, index) => {
+        return [items, ee[index]];
+      });
+
+      const gg = Object.fromEntries(ff);
+
+      console.log(gg);
+      setTasklist({ ...gg });
+    } else {
+      const bb = {
+        ...tasklist[task][i],
+        finished: !tasklist[task][i].finished,
+      };
+      const dd = tasklist["All lists"].filter(
+        (t) => t.id !== tasklist[task][i].id,
+      );
+      const cc = tasklist[task]
+        .map((t, index) => (index == i ? (t = bb) : t))
+        .filter((t) => t.finished == false);
+      setTasklist({ ...tasklist, [task]: cc, ["All lists"]: dd });
+    }
+
+    //task['All lists']
+
+    //setTasklist({ ...tasklist, [task]: cc, ["All lists"]: dd });
   }
-  console.log(tasklist["All lists"]);
-  //console.log(tasklist.Personal);
+  //console.log(tasklist);
+  //console.log(tasklist.Shopping);
 
   function handleTask(i) {
     const newTask = Object.keys(tasklist)[i];
@@ -137,7 +188,7 @@ function Sidebar({ handleTask, tasklist }) {
         <h6>By AbdulBaasit</h6>
         <hr />
       </div>
-      {/*<button onclick={displayAllLists}>All lists</button>*/}
+
       {Object.keys(tasklist).map((t, i) => (
         <button key={i} className="menu-item" onClick={() => handleTask(i)}>
           {t}
@@ -237,37 +288,21 @@ function Tasks({ tasklist, task, allTasks, handleTasklist, handleDeleteTask }) {
   return (
     <div id="taskitem">
       {Object.keys(tasklist).map((item, index) => {
+        //if (item == task && index == 0) return allTasks;
         if (item == task) {
-          if (index == 0) {
-            return Object.values(tasklist).map((tasks) =>
-              tasks.map((t, i) => (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={t.finished}
-                    onChange={() => {
-                      handleTasklist(i);
-                    }}
-                  />
-                  {t.name}
-                </label>
-              )),
-            );
-          } else {
-            return tasklist[item].map((t, i) => (
-              <label>
-                <input
-                  type="checkbox"
-                  checked={t.finished}
-                  onChange={() => {
-                    handleTasklist(i);
-                    //handleDeleteTask();
-                  }}
-                />
-                {t.name}
-              </label>
-            ));
-          }
+          return tasklist[item].map((t, i) => (
+            <label>
+              <input
+                type="checkbox"
+                checked={t.finished}
+                onChange={() => {
+                  handleTasklist(i);
+                  //handleDeleteTask();
+                }}
+              />
+              {t.name}
+            </label>
+          ));
         }
       })}
     </div>
